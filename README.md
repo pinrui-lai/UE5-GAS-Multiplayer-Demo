@@ -1,230 +1,228 @@
-[日本語](README.md) | [English](README.en.md)
+[日本語](README.ja.md) | [English](README.md)
 
 ---
-# 【UE5 / C++】マルチプレイアクションゲーム 技術実証プロトタイプ (GAS / MVVM / StateTree / FastArraySerializer)
+# [UE5 / C++] Multiplayer Action Game Technical Demo (GAS / MVVM / StateTree / FastArraySerializer)
 
-コンシューマーおよびPC向けのマルチプレイアクションゲーム開発を想定し、Unreal Engine 5の主要フレームワーク（GAS、MVVM、StateTree）をC++ベースでネイティブ統合した技術実証プロトタイプです。
+Designed as a technical demo for PC and console multiplayer action game development, this project natively integrates Unreal Engine 5's core frameworks—Gameplay Ability System (GAS), Model-View-ViewModel (MVVM), and StateTree—entirely in C++.
 
-単なる機能実装にとどまらず、商用タイトルで求められる非機能要件を重視し、「Fast Array Serializerによる通信帯域の最適化」「FGameplayAbilityTargetDataを活用した低レイテンシなクライアント主導の攻撃判定」「オブジェクトプーリングやイベント駆動（省Tick）設計によるランタイム負荷の最小化」を追求しています。コアロジックをC++に集約してBlueprint仮想マシン（VM）のオーバーヘッドを排除し、拡張性の高い疎結合アーキテクチャと、プランナーの作業効率を考慮したデータ駆動型設計の両立を検証しています。
-
-（[Fast Array Serializerインベントリ＆装備システムのシーケンス図](#-インベントリ装備システムinventory--equipment-system) ・ [データ駆動コンボシステムのシーケンス図](#️-自作コンボシステムcustom-combo-system)）  
+Beyond standard feature implementation, this demo focuses on crucial non-functional requirements for commercial titles: optimizing network bandwidth via `FastArraySerializer`, achieving low-latency client-authoritative hit detection using `FGameplayAbilityTargetData`, and minimizing runtime overhead through object pooling and an event-driven architecture. By consolidating core logic into C++, this project eliminates Blueprint Virtual Machine execution overhead, demonstrating a highly scalable, loosely coupled architecture alongside a designer-friendly, data-driven workflow.
 
 <table width="100%">
   <tr>
     <td align="center" width="50%" valign="top">
       <img src="Docs\Media\ParryCharge_hq72_w600.gif" style="width: 100%; max-width: 100%; height: auto;"/><br/>
-      <b>ジャストガード → カウンター攻撃 → タメ攻撃</b>
+      <b>Parry → Counter Attack → Charged Attack</b>
     </td>
     <td align="center" width="50%" valign="top">
       <img src="Docs\Media\ChangeWeaponCombo_hq72_w600.gif" style="width: 100%; max-width: 100%; height: auto;"/><br/>
-      <b>武器Combo Table動的切り替え ＆ Motion Warping</b>
+      <b>Dynamic Combo Table Switching & Motion Warping</b>
     </td>
   </tr>
 </table>
 
+* [To Inventory & Equipment System Sequence Diagram ↓](#-inventory--equipment-system)
+* [To Data-Driven Combo System Sequence Diagram ↓](#️-custom-combo-system)
+
 ---
 
-## **🎮 プロジェクト概要 / Project Overview**
+## 🔑 Tech Stack & Implementation Overview
 
 * **Engine Version**: Unreal Engine 5.7 (C++)  
-* **Genre**: Multiplayer Third-Person Action Game  
-* **Target Platforms**: PC / Console  
 
-### 🔑 主要技術スタックと実装概要 (Tech Stack & Implementation Overview)
+* **Loosely Coupled Architecture Design**
+  * `MVVM` | `Interface` | `GAS` | `Delegates` | `SRP` | `Subsystem`
+  * **Polymorphic UI Expression via OOP**:
+    * Base Enemy Class: Centralized `ViewModel` management.
+    * Regular Enemies (Minions): Overhead health bars rendered via `WidgetComponent`.
+    * Bosses: Retrieve `ViewModel` via C++ interfaces and bind dynamically to the Player HUD.
 
-* **疎結合アーキテクチャ設計**
-  * `MVVM` | `Interface (C++)` | `Strategy (GAS)` | `Observer (Delegates)` | `SRP` | `Subsystem`
-  * `OOPによるUI表現のポリモーフィズム`
-    * 敵基底クラス: `ViewModel` の一元管理
-    * 一般エネミー: `Widget Component` による頭上表示
-    * ボス: インターフェース経由で `ViewModel` を取得し、プレイヤー HUD に表示
+* **Designer-Friendly & Data-Driven Design**
+  * **Custom Data-Driven Combo System**: Build complex combo trees exclusively by editing `UComboDataAsset`.
+  * C++ core infrastructure; Blueprints are strictly reserved for data configuration and asset references.
 
-* **プランナーフレンドリー** & **データ駆動設計**
-  * `自作データ駆動コンボシステム`: `UComboDataAsset`の編集のみでコンボルート構築可能
-  * C++による基盤実装、BPはデータ・アセット設定に特化
+* **Event-Driven Architecture**
+  * **StateTree Event-Driven Transitions**: Eliminates high-cost per-frame Ticking for AI state logic.
 
-* **イベント駆動** & **省Tick設計**
-  * `StateTreeのイベント駆動型状態遷移`: 高負荷なTickの排除
+* **Network Optimization**
+  * Inventory and equipment replication powered by `FastArraySerializer`.
+  * **Bandwidth Optimization**: Synchronizes lightweight Primary Asset IDs (`FPrimaryAssetId`) rather than raw asset instances or heavy objects.
 
-* **ネットワーク同期の最適化**
-  * `FastArraySerializer` によるインベントリ・装備レプリケーション
-  * `送信データ量（ネットワーク帯域）の最適化`: アセットそのものではなく、アセットIDを同期
+* **Memory Optimization**
+  * **Flyweight Pattern**: Shares immutable item data across instances using `UItemDataAsset`.
+  * **Soft Pointers (`TSoftClassPtr`) / Asset IDs**: Reduces overall memory footprint via asynchronous loading.
+  * **Weak Pointers (`TWeakObjectPtr`)**: Prevents memory leaks and circular dependencies across objects with disparate lifecycles.
 
-* **メモリ最適化**
-  * `Flyweight パターン`: `UItemDataAsset` 等による不変データの共有
-  * `ソフトポインタ（Soft Pointer）` | `アセットID`: 非同期ロードによるメモリフットプリント削減
-  * `ウィークポインタ（Weak Pointer）`: 生存期間の異なるオブジェクト間の循環参照防止
-
-* **StateTreeによるAI意思決定**
+* **AI Decision Making via StateTree**
   * `StateTree` | `Native Evaluators (C++)` | `AI Perception`
 
-* **パフォーマンス・チューニング**
-  * `オブジェクトプーリング`: `Widget Component` の頻繁な生成・破棄によるオーバーヘッド排除
-  * BPノードの最小化による、VMオーバーヘッドの最適化
+* **Performance Tuning**
+  * **Object Pooling**: Pre-allocates and reuses `WidgetComponent` instances to eliminate dynamic allocation overhead during combat.
+  * Minimizes Blueprint node graph complexity to eliminate VM overhead.
 
-* **手触りとレスポンスの最適化**
-  * `クライアント主導の攻撃判定` | `FGameplayAbilityTargetData`: 通信ラグによる「命中したのに不発扱いになる」現象を防止
-  * `先行入力（インプットバッファ）のウィンドウ制御` | `コンボ受付ウィンドウ制御`
-  * `ヒットストップ` | `Motion Warping`
+* **Combat Responsiveness & Smoothness Optimization**
+  * **Client-Authoritative Hit Detection** | `FGameplayAbilityTargetData`: Prevents "Desync Hits" caused by network latency where visual strikes fail to register server-side.
+  * **Input Buffering Window Control** | **Combo Acceptance Window Control**
+  * **Hit-Stop** | **Motion Warping**
 
 ---
 
-## **🛠️ 主要システムの具體的な実装 / System Implementation Details**
+## **🛠️ System Implementation Details**
 
-### **1. ⚔️ 戦闘 & コンボシステム (Combat & Combo System)**
-（詳細な**シーケンス図**は [こちら](#️-自作コンボシステムcustom-combo-system) をご確認ください。）
-* **データ駆動型コンボシステム (Data-Driven Combo System)**: 
-  C++ でカスタムのコンボテーブル検索システムを構築。装備した武器種に応じてコンボアセット（`UComboDataAsset`）を `UTagToComboTable` から取得して動的に切り替えます。
-  * **プランナーフレンドリー**: プランナーはデータアセット上の編集のみで（`CurrentStateTag + InputTag` -> `NextAbilityTag`）、コンボルートを容易に追加・変更できます。  
+### **1. ⚔️ Combat & Combo System**
+*( [Jump to Sequence Diagram ↓](#️-custom-combo-system) )*
+
+* **Data-Driven Combo System**:  
+  Built a custom combo lookup system in C++. Dynamically swaps active combo assets (`UComboDataAsset`) from a `UTagToComboTable` based on the equipped weapon type.  
+  * **Designer-Friendly**: Designers can intuitively configure or branch combo routes (`CurrentStateTag + InputTag` -> `NextAbilityTag`) within Data Assets.
 
 <table width="100%">
   <tr>
     <td align="center" width="33%" valign="top">
       <img src="Docs\Media\AddingCombo_1_hq72_w600.gif" style="width: 100%; max-width: 100%; height: auto;"/><br/>
-      <b>コンボは2段のみ</b>
+      <b>2-Hit Combo Only</b>
     </td>
     <td align="center" width="33%" valign="top">
       <img src="Docs\Media\AddingCombo_2_hq72_w952.gif" style="width: 100%; max-width: 100%; height: auto;"/><br/>
-      <b>Data Assetを編集</b>
+      <b>Edit Data Asset</b>
     </td>
     <td align="center" width="33%" valign="top">
       <img src="Docs\Media\AddingCombo_3_hq72_w600.gif" style="width: 100%; max-width: 100%; height: auto;"/><br/>
-      <b>3段目コンボ追加</b>
+      <b>3rd Combo Hit Added</b>
     </td>
   </tr>
 </table>
 
-* **先行入力システム (Input Buffering)**:  
-  先行入力受付ウィンドウ（`Window_PreInput`）中に検知した入力タグを一時的に `PreInputTagBuffer` にキャッシュ。コンボ入力許可ウィンドウ（`Window_Combo`）への移行と同時にキャッシュした入力タグはアビリティを即座に自動実行し、アクションゲームとしてのレスポンスと手触りを高めます。  
+* **Input Buffering System**:  
+  During the input buffering window (`Window_PreInput`), incoming input tags are temporarily cached in `PreInputTagBuffer`. Upon entering the combo window (`Window_Combo`), cached input tags automatically execute ability immediately, maximizing combat fluidity and input responsiveness.
 
-* **ソケットベースの攻撃判定 (Socket-based Hit Trace)**:  
-  C++ でカスタムの `UAbilityTask_HitTrace` を実装。毎フレーム、武器に配置された複数の `Socket` の現在位置と前フレームの位置を比較し、その間を `Line Trace`（または `Sphere Trace`）で結ぶことで、高速な武器の振りに対応した攻撃判定を行います。  
-  * **物理演算負荷の最小化**: キャラクター BP にアタッチされた物理コリジョンコンポーネントによる常時検知を排除。攻撃アニメーションのアクティブフレーム中のみ動的にトレースを実行するため、物理エンジンのオーバーヘッドを大幅に削減します。   
+* **Socket-Based Hit Tracing**:  
+  Implemented a custom `UAbilityTask_HitTrace` task in C++. Each frame during active hit windows, it traces lines (or spheres) between current frame and previous frame socket positions across the weapon, accurately detecting collisions during high-speed swings.  
 
-* **低レイテンシなクライアント主導攻撃判定 (Low-Latency Client-Authoritative Hit Trace)**:  
-  前述の `UAbilityTask_HitTrace`において、攻撃判定はクライアント側でローカル（Client-Authoritative）に実行されます。「画面上では確実に斬撃がヒットしているのに、ネットワーク遅延やサーバー側との同期ズレによりヒットが却下される」というアクションゲーム特有の技術的課題を解決。ローカルで検知されたヒット結果を `FGameplayAbilityTargetData_SingleTargetHit` にパッケージングして `ServerSetReplicatedTargetData` を介してサーバーへ送信し、サーバー側で検証・ダメージ計算を行います。 
+* **Low-Latency Client-Authoritative Hit Trace**:  
+  In `UAbilityTask_HitTrace`, hit detection runs locally on the client (Client-Authoritative). This resolves latency issues where a visually connected attack is rejected due to server-client desync. Hits detected locally are packaged into `FGameplayAbilityTargetData_SingleTargetHit` and sent to the server via `ServerSetReplicatedTargetData` for validation and damage processing.
 
-* **段階的タメ攻撃 (Multi-Stage Charged Attack)**:  
-  `UMyChargeComboAbility` は 4 段階のタメ状態を管理。タイマー制御（`Stage2TimerHandle` ~ `Stage4TimerHandle`）によりタメ段階が上がるごとに、各段階に応じたビジュアル・サウンド（Cue）を起動。威力（`MotionValue`）にタメ段階に応じた威力補正（`MotionValueMultiplier`）を乗算し、 `SetByCaller` でダメージ計算式（`ExecCalc`）に引き渡します。  
+* **Multi-Stage Charged Attack**:  
+  `UMyChargeComboAbility` handles 4 distinct charge tiers. Timers (`Stage2TimerHandle` ~ `Stage4TimerHandle`) trigger corresponding audio/visual Gameplay Cues as charge levels increase. Attack Multiplier (`MotionValue`) are scaled by charge tier modifiers (`MotionValueMultiplier`) and passed directly into the damage calculation (`ExecCalc`) via `SetByCaller`.
 
-* **パリィ・ガード＆カウンター (Parry, Block & Counter)**:  
-  * **パリィからガードへの動的遷移**: `UMyParryBlockAbility` にて入力のホールド状態を監視。アニメーションが `Window_Combo` に達した際、入力を押し続けている場合は自動的にガードアビリティに移行し、ボタンを離している場合はパリィ演出を終了します。  
-  * **カウンター駆動**: パリィ成功時に `Event_CounterSucceed` イベントを待ち受け、カウンターアビリティへと繋げます。
+* **Parry, Block & Counter**:  
+  * **Dynamic Parry-to-Block Transition**: `UMyParryBlockAbility` tracks button hold states. When the animation reaches `Window_Combo`, holding the button seamlessly transitions into a Block ability; releasing it ends the parry state.  
+  * **Counter-Driven Execution**: Successful parries emit `Event_CounterSucceed`, automatically chaining into counter-attack abilities.
 
 <table width="100%">
   <tr>
     <td align="center" width="50%" valign="top">
       <img src="Docs\Media\ParryCharge_hq72_w600.gif" style="width: 100%; max-width: 100%; height: auto;"/><br/>
-      <b>ジャストガード(パリィ) → カウンター攻撃 → タメ攻撃</b>
+      <b>Parry → Counter Attack → Charged Attack</b>
     </td>
     <td align="center" width="50%" valign="top">
       <img src="Docs\Media\ChangeWeaponCombo_hq72_w600.gif" style="width: 100%; max-width: 100%; height: auto;"/><br/>
-      <b>武器Combo Table動的切り替え ＆ Motion Warping</b>
+      <b>Dynamic Combo Table Switching & Motion Warping</b>
     </td>
   </tr>
 </table>
 
-### **2. 🎒 Fast Array Serializer を用いたインベントリ同期 (Inventory Replication)**
-（詳細な**シーケンス図**は [こちら](#-インベントリ装備システムinventory--equipment-system) をご確認ください。）
-* **送信データ量（パケットサイズ）の最適化**:  
-  インベントリおよび装備システムには、UE 推奨の **Fast Array Serializer** を採用。パケットサイズの軽量化を図るため、アイテム情報の直接同期を避け、**Asset ID (`FPrimaryAssetId`)** と **Guid (`FGuid`)** のみをシリアライズして送受信（`FInventoryFastArray` & `FInventoryEntry`）します。これにより、マルチプレイ環境におけるネットワーク帯域を最適化。  
+### **2. 🎒 Inventory Replication via Fast Array Serializer**
+*( [Jump to Sequence Diagram ↓](#-inventory--equipment-system) )*
 
-* **非同期読み込み & 安全なメモリライフサイクル**:  
-  `UAssetManager`、`TSoftClassPtr`、`FPrimaryAssetId`を使用して、必要なアセットのみを非同期（Asynchronous Loading）でメモリ上に構築します。
+* **Bandwidth & Packet Size Optimization**:  
+  Utilizes Unreal Engine’s **Fast Array Serializer** framework (`FInventoryFastArray` & `FInventoryEntry`) for inventory and equipment replication. To minimize packet sizes, instead of serializing entire item structs, only **Primary Asset IDs (`FPrimaryAssetId`)** and **GUIDs (`FGuid`)** are replicated, optimizing network bandwidth in multiplayer environments.
+
+* **Async Loading & Safe Memory Lifecycle**:  
+  Leverages `UAssetManager`, `TSoftClassPtr`, and `FPrimaryAssetId` to asynchronously load and instantiate required item assets into memory on demand.
 
 <table width="100%">
   <tr>
     <td align="center" width="50%" valign="top">
       <img src="Docs\Media\InventoryChange_hq72_w600.gif" style="width: 100%; max-width: 100%; height: auto;"/><br/>
-      <b>ポーション使用＆武器装備</b>
+      <b>Use Potion & Equip Weapon</b>
     </td>
     <td align="center" width="50%" valign="top">
       <img src="Docs\Media\ClientWatchClientChangeWeapon_hq72_w600.gif" style="width: 100%; max-width: 100%; height: auto;"/><br/>
-      <b>クライアント1の武器変更（クライアント2視点）</b>
+      <b>Client 1 Weapon Switch (Client 2 View)</b>
     </td>
   </tr>
 </table>
 
-### **3. 🎯 パフォーマンス最適化 (Performance & Optimization)**
+### **3. 🎯 Performance & Optimization**
 
-* **C++ 主導アビリティ設計 & キャッシュ最適化 (C++ Base Gameplay Ability)**:  
-  すべての Gameplay Ability (GA) は C++ の `UMyAbility` を継承して構築されています。ブループリント内でノードを使用せず、GAを動作可能です。これにより、**Blueprint 仮想マシン（VM）の実行オーバーヘッドを排除**しています。
-  * **プランナーフレンドリー**:デザイナーは Detail パネルで再生する Montage や攻撃力パラメータなどを指定するだけで調整可能です。
-  * **キャストのキャッシュ化**: アビリティ実行時の処理負荷を軽減するため、`UMyAbility::OnAvatarSet` の段階で `AbilitySystemComponent` (ASC) をあらかじめメンバー変数 `MyAbilitySystemComponent` にキャッシュ。高頻度で実行される `ActivateAbility` 内での `Cast<T>` 処理負荷を排除しています。  
+* **C++ Base Gameplay Abilities & Caching Optimization**:  
+  All Gameplay Abilities (GAs) derive from a C++ base class `UMyAbility`, executing without Blueprint nodes to eliminate **Blueprint VM overhead**.  
+  * **Designer-Friendly**: Designers only need to configure montages, damage parameters, and attributes directly via the Details panel.  
+  * **Cached Ability System Component**: To reduce per-activation runtime overhead, `UMyAbility::OnAvatarSet` caches the `AbilitySystemComponent` (ASC) into `MyAbilitySystemComponent`. This bypasses expensive `Cast<T>` calls inside high-frequency `ActivateAbility` invocations.
 
-* **GC安全性を追求したスマートポインタ**:  
-  ViewModel (`UVM_MyViewModelBase`) や非同期アセットローダーのラムダキャプチャ等において、`Model` への参照は `TWeakObjectPtr`（弱参照）で保持。生存期間が異なるオブジェクト間の循環参照を防止し、Unreal Engine のガベージコレクション（GC）が安全に動作するよう設計しています。  
+* **GC-Safe Smart Pointers**:  
+  In ViewModels (`UVM_MyViewModelBase`) and lambda captures inside async asset loaders, model references are stored as `TWeakObjectPtr` (weak pointers). This prevents circular references between objects with mismatched lifecycles, ensuring reliable Garbage Collection (GC).
 
-* **コンポーネントプール・サブシステム (Widget Component Pooling Subsystem)**:  
-  C++で実装したオリジナルのオブジェクトプール。ゲーム起動時（`AMyHUD::BeginPlay`）にダメージテキスト表示用の `Widget Component` を事前生成・プール化（`UDamageNumberPoolSubsystem::InitializePool`）し、`AvailablePool` と `InUsePool` 間で動的にリサイクルします。これにより、高頻度な Spawn / Destroy に伴う動的メモリ確保を排除し、**CPUスパイクおよびメモリ断片化（フラグメンテーション）を回避**しています。  
+* **Widget Component Pooling Subsystem**:  
+  A native C++ object pool system. During game initialization (`AMyHUD::BeginPlay`), damage number UI components (`WidgetComponent`) are pre-allocated into a pool (`UDamageNumberPoolSubsystem::InitializePool`) and dynamically recycled between `AvailablePool` and `InUsePool`. This avoids runtime allocation overhead, preventing **CPU spikes and memory fragmentation**.
 
-* **イベント駆動による省Tick化と疎結合 (Tickless Architecture & Loose Coupling)**:  
-  AI コントローラー（`AMyAIController`）を含め、ゲーム内の主要オブジェクトの `Tick` を無効化。アビリティ終了時（`UMyAbility::EndAbility`）に C++ 側からライフサイクルイベント（`Event_Ability_Lifecycle_End`）を送信する、イベント駆動型アーキテクチャを実現しています。  
-  * **敵AIの意思決定 (Event to StateTree Event)**: 敵キャラクター側のパッシブ GA がこの Gameplay Event を監視（Listen）し、検知した際に **StateTree イベント**へと変換・送信します。これにより、AI の状態遷移（State Transition）がトリガーされ、無駄な Tick ポーリングを排除した軽量なAI意思決定を実現しています。  
-  * **プレイヤーキャラクターの設計 (Future-Proof Extensibility)**: プレイヤー側も同様にこのライフサイクルイベントを受信します（現状は特定の処理を行わない）。送信側（Ability）と受信側（Character）が疎結合化されているため、将来的にプレイヤー専用の拡張機能を実装する際も、既存の AI 側の設計を一切汚すことなく安全かつ容易に拡張できる設計を確立しています。
+* **Event-Driven Architecture**:  
+  Disables `Tick` across primary game entities, including AI Controllers (`AMyAIController`). When an ability ends (`UMyAbility::EndAbility`), C++ dispatches a lifecycle event (`Event_Ability_Lifecycle_End`).  
+  * **AI Decision Making (Event to StateTree Event)**: Passive GA on enemy characters listen for this Gameplay Event and convert/forward it into a **StateTree Event**. This triggers AI state transitions without high-cost per-frame polling, realizing lightweight AI decision-making.  
+  * **Player Character Design (Future-Proof Extensibility)**: Player characters receive the same lifecycle event. Because the dispatcher (Ability) and receiver (Character) are loosely coupled, future player-specific mechanics can be added safely without polluting AI logic.
 
 
-### **4. 📐 計算ロジック & クラス設計 (Calculation logic & Class design)**
+### **4. 📐 Calculation Logic & Class Design**
 
-* **ExecCalcによるダメージ計算の一元管理 (`UExecCalc_Damage`)**:  
-  ダメージ計算ロジックを個々のキャラクターやアビリティから分離し、カスタムの `UGameplayEffectExecutionCalculation` 派生クラス (`UExecCalc_Damage`) 内で一括処理しています。  
-  * **多様な戦闘要素の動的統合**: 攻撃側のステータスやGA固有の「モーション値（Motion Value）」に加え、ターゲット側の物理/属性防御力、物理素材（PhysMaterial）ベースの「部位別攻撃判定（頭・胴・足）」、さらに「クリティカル」「パリィ成功」「ガード」といったリアルタイムな戦闘状態を複合的に評価して最終ダメージを算出します。  
-  * **拡張性（Scalability）**: 「属性の相性補正」「状態異常デバフ」「一時的な攻撃力バフ」といった複雑なダメージ計算ロジックも容易に追加・拡張可能な設計になっています。  
+* **Centralized Damage Logic via Execution Calculation (`UExecCalc_Damage`)**:  
+  Decouples damage computation from individual characters and abilities, centralizing it inside a custom `UGameplayEffectExecutionCalculation` class (`UExecCalc_Damage`).  
+  * **Multi-Factor Dynamic Integration**: Evaluates attacker stats, ability-specific Attack Multiplier, defender physical/elemental defense, bone-based hit regions (head, torso, limbs via `PhysMaterial`), and real-time state flags (Critical Hit, Successful Parry, Block) to evaluate final damage.  
+  * **Scalability**: Easily accommodates complex combat logic such as elemental advantages, debuff effects, and temporary attack buffs.
 
-* **Custom Gameplay Effect Context (FMyGameplayEffectContext)**:  
-  クリティカル（`bIsCriticalHit`）、パリィ（`bIsCountered`）、ガード（`bIsBlocked`）の状態データを伝達するため、`FGameplayEffectContext` を継承した `FMyGameplayEffectContext` を実装。NetSerialize をオーバーライドしてビットシリアライズを行うことで、ネットワークを跨ぐ安全なデータレプリケーションを行っています。
+* **Custom Gameplay Effect Context (`FMyGameplayEffectContext`)**:  
+  Extends `FGameplayEffectContext` to pass dynamic combat states—including Critical Hits (`bIsCriticalHit`), Counter/Parry status (`bIsCountered`), and Block status (`bIsBlocked`). Overrides `NetSerialize` using bit packing for safe, bandwidth-efficient network replication.
 
-* **ポリモーフィズムとMVVMを融合した動的敵UIシステム (Polymorphic Enemy UI & Dynamic MVVM Binding)**:  
-  オブジェクト指向設計（OOP）と多態性（Polymorphism）を活用し、敵のタイプや状況に応じてUI表現を切り替える、疎結合化された戦闘UIシステムを構築しました。  
-  * **ViewModelの共通基盤管理**: 敵の共通基底クラス（`AMyEnemyBase`）で、HPなどのステータスを監視・通知する UI `ViewModel` (`UVM_CharacterStatus`) を初期化・保持します。  
-  * **一般エネミー（Minions）の頭上UI**: 一般エネミーの派生クラスでは、アタッチされた`WidgetComponent`（HPバー）が、自身が持つ基底クラスの `ViewModel` にデータを直接バインドして自動更新します。  
-  * **ボスエネミー（Bosses）はプレイヤーのHUD**: Bossに `IBossInterface` を実装。プレイヤー接近時に同インターフェース経由で `ViewModel` を取得することで、具体的なBossクラスへの依存を排除（疎結合化）します。プレイヤーのメイン HUD 下部に配置された「ボス専用大型HPゲージ」へ動的にバインドを切り替えることで、同一のデータ源（`ViewModel`）を再利用しながらUIのポリモーフィズムを実現しています。  
+* **Polymorphic Enemy UI & Dynamic MVVM Binding**:  
+  Combines Object-Oriented Design (OOP) and polymorphism to dynamically switch combat UI based on enemy context:  
+  * **Base ViewModel Management**: The enemy base class (`AMyEnemyBase`) instantiates and owns the UI `ViewModel` (`UVM_CharacterStatus`), which listens to and notifies HP/attribute changes.  
+  * **Minion/Regular Enemy Overhead UI**: Minion subclasses bind attached overhead `WidgetComponent` directly to their inherited base `ViewModel` for automatic updates.  
+  * **Boss UI on Player HUD**: Bosses implement `IBossInterface`. When a player approaches, the HUD retrieves the `ViewModel` via this interface—decoupling the UI from concrete Boss classes. The player HUD dynamically binds its large boss health bar to the retrieved `ViewModel`, reusing the same underlying data source while achieving UI polymorphism.
 
 <table width="100%">
   <tr>
     <td align="center" width="33%" valign="top">
       <img src="Docs\Media\BossHealthBar_hq72_w600.gif" style="width: 100%; max-width: 100%; height: auto;"/><br/>
-      <b>Boss&一般エネミーのHPバー</b>
+      <b>Boss & Enemy HP Bars</b>
     </td>
     <td align="center" width="33%" valign="top">
       <img src="Docs\Media\UpgradeAttribute_hq72_w600.gif" style="width: 100%; max-width: 100%; height: auto;"/><br/>
-      <b>ステータス振り分けで攻撃力上昇</b>
+      <b>Attribute pts Allocation & Attack Increase</b>
     </td>
     <td align="center" width="33%" valign="top">
       <img src="Docs\Media\WeaponAbility_hq72_w600.gif" style="width: 100%; max-width: 100%; height: auto;"/><br/>
-      <b>武器アビリティ：火球發射</b>
+      <b>Weapon Ability: Fireball</b>
     </td>
   
   </tr>
 </table>
 
-### **5. ⚙️ その他のコアシステム / Other Core Systems**
+### **5. ⚙️ Other Core Systems**
 
-* **キャラクター成長・ステータス振り分けシステム (Character Progression & Attributes)**
-  * **レベルアップとステータス振り分け (Leveling & Attributes)**: 経験値（XP）に基づくレベルアップメカニクスを実装。レベルアップ時にプレイヤーは「Attribute Points」を獲得。
-  * **主要/二次ステータスの動的スケーリング (Primary to Secondary Scaling)**: GASの `Attribute Set` を用いてキャラクターのステータスを管理。プレイヤーが**主要ステータス**（筋力 `Strength`、生命力 `Vitality`、敏捷性 `Dexterity`など）にポイントを振り分けると、システムが自動的かつ動的に**二次ステータス**（生命力による最大HPの増加、筋力による基礎攻撃力の向上など）を計算・反映し、拡張性の高いキャラクター育成システムを実現。
+* **Character Progression & Attribute Allocation**
+  * **Leveling & Attribute Points**: Implements experience-based (XP) leveling. Players earn Attribute Points upon leveling up.
+  * **Primary to Secondary Attribute Scaling**: Uses GAS `AttributeSet` to manage character stats. Allocating points into Primary Attributes (Strength, Vitality, Dexterity) dynamically recalculates and scales Secondary Attributes (e.g., Vitality increases Max HP, Strength increases Base Attack Power).
 
-* **動的武器アビリティ＆イベント駆動メカニズム (Dynamic Weapon Abilities & Event-Driven Activation)**
-  * **アビリティの動的付与・削除 (Dynamic Ability Granting)**: 武器アセットに特定のアビリティを紐付け、武器装備時に`ASC`（Ability System Component）へ該当アビリティを動的に付与し、装備解除時には安全に削除します。
-  * **イベント駆動型アビリティ発動 (Event-Driven Execution)**: 攻撃モーション（剣の斬撃など）において、`AnimNotify` 経由で`Weapon Ability Event`を送信。コンボアビリティ側でこのイベントをリスン（受信）し、武器固有のスキルを動的にトリガー（例：斬撃の途中で剣先から火球を発射するなど）させることで、様々な派生コンボを実現。
+* **Dynamic Weapon Abilities & Event-Driven Activation**
+  * **Dynamic Ability Granting**: Links abilities to weapon data assets; dynamically grants abilities to the `ASC` upon equipping a weapon and revokes them safely upon unequipping.
+  * **Event-Driven Execution**: Animation notifies (`AnimNotify`) emit `Weapon Ability Event`s during attack swings. Combo abilities listen for these events to trigger dynamic sub-skills (e.g., spawning a fireball mid-sword swing).
 
-* **データの永続化とセーブ/ロードシステム (Save/Load System)**
-  * **USaveGame によるセーブ/ロード**: `USaveGame`を継承し、セーブ/ロードメカニズムを構築。
-  * **進行状況およびインベントリの包括的セーブ (Save & Load Scope)**: 現在のキャラクターデータ（レベル、経験値、未割り当てステータスポイント、主要ステータス値） と、**インベントリ全体の所持品**（アイテムの`PrimaryAssetId`、スタック数、装備状態など）を統合した永続化保存に対応。
+* **Persistence & Save/Load System**
+  * **`USaveGame` Framework**: Custom save/load mechanics inheriting from `USaveGame`.
+  * **Comprehensive Save/Load Scope**: Persists character state (Level, XP, unallocated points, Primary Attributes) alongside **full inventory data** (`PrimaryAssetId`, stack counts, equipment state).
 
-* **モーションワーピング (Motion Warping) による攻撃補正**
-    * アクションの手触りを高めるため、キャラクターの入力方向に応じてターゲット方向への角度調整を行う `UAbilityTask_StartWarp` をC++で実装し、スムーズな移動・攻撃コンボ連携を実現。
+* **Motion Warping**
+  * Custom `UAbilityTask_StartWarp` task aligns character orientation toward targets based on directional input, ensuring fluid melee combat.
 
-* **ヒットストップ (Hit-Stop)**
-    * 攻撃のヒット時にアビリティから `HitStopCue` (GameplayCue) をキック。キャラクターごとの CustomTimeDilation を制御し、打撃の手応え（ヒット感）を表現しています。
+* **Hit-Stop**
+  * Hits trigger `HitStopCue` (GameplayCue), modulating character `CustomTimeDilation` to deliver impactful combat feedback.
 
 ---
 
-## **🏗️ アーキテクチャ概要（Architecture Overview）**
+## **🏗️ Architecture Overview**
 
-### **⚔️ 自作コンボシステム（Custom Combo System）**
-* #### **⏳ シーケンス図（Sequence Diagram）**
-[⬆ 本文へ戻る](#1-️-戦闘--コンボシステム-combat--combo-system) ・ [⬆ トップへ戻る](#ue5--cマルチプレイアクションゲーム-技術実証プロトタイプ-gas--mvvm--statetree--fastarrayserializer)
+### **⚔️ Custom Combo System**
+* #### **⏳ Sequence Diagram**
+[Back to Description ↑](#1-️-combat--combo-system) | [Back to Top ↑](#ue5--c-multiplayer-action-game-technical-demo-gas--mvvm--statetree--fastarrayserializer)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -250,103 +248,9 @@ sequenceDiagram
     NextAbility->>MyASC: SetCurrentStateTag(StateTag)
 ```
 
-* #### **🧊 クラス図（Class Diagram）**
-[⬆ 本文へ戻る](#1-️-戦闘--コンボシステム-combat--combo-system) ・ [⬆ トップへ戻る](#ue5--cマルチプレイアクションゲーム-技術実証プロトタイプ-gas--mvvm--statetree--fastarrayserializer)
-```mermaid
-classDiagram
-    direction TB
-
-    %% Characters & Interfaces
-    class AMyCharacter {
-        +EquipWeapon()
-        +Die()
-    }
-    class ICombatInterface {
-        <<Interface>>
-        +GetWeaponSocketNames()
-    }
-
-    %% GAS Core
-    class UMyAbilitySystemComponent {
-        -PreInputTagBuffer
-        -CurrentStateTag
-        +AbilityInputPressed()
-        +ProcessComboInput()
-        +ServerUpgradeAttribute()
-    }
-    class UMyAttributeSet {
-        +Health
-        +Stamina
-        +Attack
-        +PreAttributeChange()
-        +PostGameplayEffectExecute()
-    }
-    class UExecCalc_Damage {
-        +Execute_Implementation()
-    }
-
-    %% Data Assets
-    class UComboDataAsset {
-        -ComboInfo Array
-        +FindAbilityTag()
-    }
-    class UTagToComboTable {
-        +GetComboTableByTag()
-    }
-
-    %% Abilities
-    class UMyAbility {
-        #bIsCombatAbility
-        +ActivateAbility()
-        +EndAbility()
-    }
-    class UMyChargeComboAbility {
-        -CurrentChargeStage
-        -MotionValue
-        +EnterStage()
-        +StartAttackExecution()
-        +OnWeaponHitTarget()
-    }
-    class UMyParryBlockAbility {
-        -bIsAlreadyReleased
-        +OnWindowComboTagAdded()
-    }
-
-    %% Custom Tasks
-    class UAbilityTask_HitTrace {
-        +CreateUHitTraceAbilityTask()
-        +TickTask()
-        -PreviousSocketLocations
-    }
-    class UAbilityTask_StartWarp {
-        +CreateUAbilityTask_AbilityTask_StartWarp()
-        +Activate()
-    }
-
-    %% Relationships
-    AMyCharacter ..|> ICombatInterface
-    AMyCharacter *-- UMyAbilitySystemComponent : Owns
-    AMyCharacter *-- UMyAttributeSet : Owns
-
-    UMyAbilitySystemComponent --> UComboDataAsset : Routes Inputs through
-    UTagToComboTable --> UComboDataAsset : Maps Weapon to Combo Table
-    
-    UExecCalc_Damage --> UMyAttributeSet : Captures & Modifies Stats
-
-    UMyAbility --> UMyAbilitySystemComponent : Registers State Tags to
-    UMyChargeComboAbility --|> UMyAbility : Inherits
-    UMyParryBlockAbility --|> UMyAbility : Inherits
-
-    UMyChargeComboAbility --> UAbilityTask_HitTrace : Spawns & Listens to
-    UMyChargeComboAbility --> UAbilityTask_StartWarp : Spawns & Listens to
-    UMyParryBlockAbility --> UAbilityTask_StartWarp : Spawns
-```
-
-
-### **🎒 インベントリ＆装備システム（Inventory & Equipment System）**
-* #### **⏳ シーケンス図（Sequence Diagram）（Client Side）**
-[⬆ 本文へ戻る](#2--fast-array-serializer-を用いたインベントリ同期-inventory-replication) ・ [⬆ トップへ戻る](#ue5--cマルチプレイアクションゲーム-技術実証プロトタイプ-gas--mvvm--statetree--fastarrayserializer)
-
+### **🎒 Inventory & Equipment System**
+* #### **⏳ Sequence Diagram（Client Side）**
+[Back to Description ↑](#2--inventory-replication-via-fast-array-serializer) | [Back to Top ↑](#ue5--c-multiplayer-action-game-technical-demo-gas--mvvm--statetree--fastarrayserializer)
 ```mermaid
 %%{init: {
   'theme': 'dark',
@@ -435,189 +339,38 @@ sequenceDiagram
     end
 ```
 
-* #### **🧊 クラス図（Class Diagram）**
-[⬆ 本文へ戻る](#2--fast-array-serializer-を用いたインベントリ同期-inventory-replication) ・ [⬆ トップへ戻る](#ue5--cマルチプレイアクションゲーム-技術実証プロトタイプ-gas--mvvm--statetree--fastarrayserializer)
-```mermaid
-classDiagram
-    %% Style Definitions
-    classDef interface fill:#e1f5fe,stroke:#01579b,stroke-width:2px;
-    classDef data fill:#f1f8e9,stroke:#33691e,stroke-width:2px;
-    classDef network fill:#fff3e0,stroke:#e65100,stroke-width:2px;
-    classDef logic fill:#f3e5f5,stroke:#4a148c,stroke-width:2px;
-    classDef ui fill:#eceff1,stroke:#263238,stroke-width:2px;
-
-    %% --- Layers / Subgraphs ---
-    
-    %% 1. Interface Layer
-    IPlayerInterface <|.. AMyCharacter : Realizes
-    class IPlayerInterface {
-        <<interface>>
-        +AddItemToInventory(AssetId, Amount)* void
-        +EquipWeapon(InItemGuid)* void
-        +UnequipWeapon()* void
-        +UseConsumable(InItemGuid)* void
-    }
-    style IPlayerInterface classification:interface
-
-    %% 2. Data Layer (Data Assets)
-    UPrimaryDataAsset <|-- UItemDataAsset : Inherits
-    UItemDataAsset <|-- UWeaponDataAsset : Inherits
-    UItemDataAsset <|-- UConsumableDataAsset : Inherits
-    UItemDataAsset --> EItemType : Uses
-    
-    class EItemType {
-        <<enumeration>>
-        Item
-        Consumable
-        Weapon
-    }
-    class UItemDataAsset {
-        +FText ItemName
-        +TSoftObjectPtr~UTexture2D~ ItemIcon
-        +EItemType ItemType
-        +GetPrimaryAssetId() FPrimaryAssetId
-    }
-    class UWeaponDataAsset {
-        +TSubclassOf~UGameplayEffect~ EffectClass
-        +TSubclassOf~UGameplayAbility~ AbilityClass
-        +FGameplayTag AbilityTag
-        +float Attack
-        +TSoftClassPtr~AWeaponActor~ WeaponActorClass
-        +FGameplayTag WeaponTypeTag
-        +TArray~FName~ WeaponSockets
-    }
-    class UConsumableDataAsset {
-        +TSubclassOf~UGameplayEffect~ Effect
-    }
-    style EItemType classification:data
-    style UItemDataAsset classification:data
-    style UWeaponDataAsset classification:data
-    style UConsumableDataAsset classification:data
-
-    %% 3. Network Replication Layer (Fast Array Serializer)
-    FFastArraySerializerItem <|-- FInventoryEntry : Inherits
-    FFastArraySerializer <|-- FInventoryFastArray : Inherits
-    FInventoryFastArray *-- FInventoryEntry : Composes (TArray)
-    
-    class FInventoryEntry {
-        +FPrimaryAssetId ItemAssetId
-        +int32 Quantity
-        +FGuid ItemGuid
-        +bool bIsEquipped
-    }
-    class FInventoryFastArray {
-        -TArray~FInventoryEntry~ Entries
-        -TObjectPtr~UActorComponent~ OwnerComponent
-        +NetDeltaSerialize(DeltaParams) bool
-        +PostReplicatedAdd(AddedIndices, FinalSize) void
-        +PostReplicatedChange(ChangedIndices, FinalSize) void
-        +PreReplicatedRemove(RemovedIndices, FinalSize) void
-    }
-    style FInventoryEntry classification:network
-    style FInventoryFastArray classification:network
-
-    %% 4. Core Logic Layer (Component & Character)
-    UActorComponent <|-- UInventoryComponent : Inherits
-    UInventoryComponent *-- FInventoryFastArray : Contains
-    AMyCharacter *-- UInventoryComponent : Owns
-    AMyCharacter --> AWeaponActor : Spawns & Attaches
-    AMyPickUpActor ..> IPlayerInterface : Triggers AddItem
-    
-    class UInventoryComponent {
-        -FInventoryFastArray InventorySlots
-        +OnItemAdded FInventoryItemChange
-        +OnItemChanged FInventoryItemChange
-        +OnItemRemoved FInventoryItemRemove
-        +AddItemByPrimaryAssetId(AssetId, Amount) void
-        +RemoveItem(InGuid) void
-        +SetEntryEquipped(InIndex, bIsEquipped) void
-        +GetPrimaryAssetAsync(AssetId, OnComplete) void
-    }
-    class AMyCharacter {
-        -FGuid EquippedWeaponGuid
-        -TObjectPtr~AWeaponActor~ SpawnedWeaponActor
-        +ServerEquipWeapon(InItemGuid) void
-        +ServerUnequipWeapon() void
-        +ServerUseConsumable(InItemGuid) void
-        -AttachWeaponAndSetData(Index, WeaponAsset) void
-        -UpdateCombatDataFromWeapon(WeaponAsset) void
-    }
-    class AWeaponActor {
-        +USkeletalMeshComponent* WeaponMeshComponent
-    }
-    class AMyPickUpActor {
-        -FPrimaryAssetId ItemPrimaryAssetId
-        #OnBeginOverlap(TargetActor) void
-    }
-    style UInventoryComponent classification:logic
-    style AMyCharacter classification:logic
-    style AWeaponActor classification:logic
-    style AMyPickUpActor classification:logic
-
-    %% 5. UI Layer (MVVM)
-    UVM_Inventory *-- UVM_InventorySlot : Manages (TArray)
-    UVM_InventorySlot --> UItemDataAsset : References
-    UInventoryComponent ..> UVM_Inventory : Dispatches Events
-    
-    class UVM_Inventory {
-        -TArray~UVM_InventorySlot*~ ItemList
-        +BindToDependencies(TargetCharacter) void
-        +HandleSlotChanged(NewEntry) void
-        +HandleSlotAdded(NewEntry) void
-        +HandleSlotRemoved(InItemGuid) void
-    }
-    class UVM_InventorySlot {
-        -TObjectPtr~UItemDataAsset~ ItemAsset
-        -int32 Quantity
-        -FGuid ItemGuid
-        -bool bIsEquipped
-        +SlotClicked(InItemAsset, InItemGuid) void
-        +UpdateSlotData(InItemAsset, Quantity, Guid, bIsEquipped) void
-    }
-    style UVM_Inventory classification:ui
-    style UVM_InventorySlot classification:ui
-```
-
 ---
 
-## **📂 ディレクトリ構成 / Directory Structure**
+## **📂 Directory Structure**
 ```
-Source/MyProject/  
+Source/MyProject/
+
 ├── Public/
-│   ├── AbilitySystem/       # GAS のコアコンポーネント（自作コンボシステムを含む）、カスタムAttributeSet、およびグローバル設定
-│   │   ├── Abilities/       # 具体的なアビリティ（GA）。コンボ基底、タメ攻撃、回避、パリィ/ガード、プロジェクタイル発射スキルなど
-│   │   ├── Data/            # コンボ表（Combo）、武器コンボ対応表（TagToCombo）、レベルアップ経験値（LevelUpInfo）などのデータアセット（DataAsset）
-│   │   ├── ExecCalc/        # ダメージ計算ロジック（Execution Calculation）
-│   │   └── Tasks/           # カスタムアビリティタスク。クライアント主導の攻撃判定（HitTrace）や位置/回転の動的補正（StartWarp）など
-│   ├── Actor/               # ワールド上のベースActor（スキルから生成されるプロジェクタイルなど）
-│   ├── AI/                  # AIコントローラー、StateTreeコンポーネント、およびカスタム角度エバリュエーター（TargetAngleEvaluator）
-│   ├── Character/           # キャラクターロジックの基底および実装（プレイヤー/エネミー）。基本状態の管理やインターフェースの実装
-│   ├── Cue/                 # バトルの視覚・聴覚フィードバックを制御するGameplay Cueロジック（ヒットストップ（HitStop）、溜めエフェクトなど）
-│   ├── DamageNumber/        # 被弾時のダメージテキストを表示するコンポーネントまたはロジック
-│   ├── Game/                # ゲームモード（GameMode）、グローバル定義（Gameplay Tagsの定義など）
-│   ├── Input/               # カスタム Enhanced Input Component、Input Action を Gameplay Tag にマッピングするデータアセット
-│   ├── Interaction/         # インターフェース（Interfaces）。バトル、エネミー、プレイヤーなどのコアインタラクション用
-│   ├── Inventory/           # FastArraySerializer によるインベントリ
-│   │   └── Data/            # アイテムや装備などのデータアセット
-│   ├── Player/              # プレイヤーコントローラー（PlayerController）、プレイヤー状態（PlayerState）などのコアロジック
-│   ├── SaveGame/            # ゲームの進行度セーブ/ロードに関するクラスおよびサブシステム
-│   ├── UI/                  # HUD、View Model、Widget など
-│   └── MyAbilityTypes.h     # カスタムGameplay Effect Context構造体およびGAS関連の型定義
-└── Private/                 # ディレクトリ構造はpublicと同じ
+│   ├── AbilitySystem/       # Core GAS components (including custom combo system), custom AttributeSet, and global settings
+│   │   ├── Abilities/       # Concrete Gameplay Abilities (GA): Combo base, charged attacks, dodge, parry/block, projectile skills, etc.
+│   │   ├── Data/            # DataAssets: Combo tables, weapon-to-combo mappings (TagToCombo), level-up experience tables (LevelUpInfo), etc.
+│   │   ├── ExecCalc/        # Execution Calculation classes for damage processing
+│   │   └── Tasks/           # Custom AbilityTasks: Client-authoritative hit tracing (HitTrace), motion warping (StartWarp), etc.
+│   ├── Actor/               # In-world base Actors (e.g., projectiles spawned by abilities)
+│   ├── AI/                  # AI Controller, StateTree components, and custom angle evaluators (TargetAngleEvaluator)
+│   ├── Character/           # Base character logic and implementations (Player / Enemy); state management and interface implementation
+│   ├── Cue/                 # Gameplay Cue logic controlling visual/audio feedback (Hit-Stop, charge effects, etc.)
+│   ├── DamageNumber/        # Damage number components and logic
+│   ├── Game/                # GameMode and global definitions (Gameplay Tags setup)
+│   ├── Input/               # Custom Enhanced Input component, Data Assets mapping Input Actions to Gameplay Tags
+│   ├── Interaction/         # Core interaction interfaces for combat, enemies, and player
+│   ├── Inventory/           # FastArraySerializer-based inventory replication
+│   │   └── Data/            # DataAssets for items and equipment
+│   ├── Player/              # Core player logic (PlayerController, PlayerState)
+│   ├── SaveGame/            # Save/Load logic and subsystem
+│   ├── UI/                  # HUD, View Models, Widgets, etc.
+│   └── MyAbilityTypes.h     # Custom Gameplay Effect Context struct and GAS-related type definitions
+└── Private/                 # Mirrors the structure of Public/
 ```
 
 ---
 
-## **🚀 今後のロードマップ / Future Roadmap**
- 
-* **StateTreeの強化**: 複数AIによる連携行動（包囲網、ヘイトシステム）の実裝。  
-* **ターゲットロック**: ターゲットロック機能を実装する。  
+## **🚀 Future Roadmap**
 
-## **👤 作成者情報 / Author Info**
-
-* **氏名 (Name)**: 賴品睿 (らい　ぴんるい / Pin-Rui Lai)
-* **職種 (Desired Position)**: ゲームプログラマー (Gameplay / System Programmer)  
-* **居住地 (Location)**: Taiwan (引っ越し可能 / Open to Relocation)  
-* **メールアドレス (Email)**: pinrui.lai.work@gmail.com  
-* **対応言語 (Languages)**: 日本語 (JLPT N1)、英語 (TOEIC 745 / 日常会話レベル), 中国語 (母国語)
-* **LinkedIn**: [https://www.linkedin.com/in/pin-rui-lai/](https://www.linkedin.com/in/pin-rui-lai/)
+* **Enhanced StateTree AI**: Implement multi-AI coordinated behaviors (flanking maneuvers, threat/aggro management).  
+* **Target Locking**: Implement a target locking system.  
