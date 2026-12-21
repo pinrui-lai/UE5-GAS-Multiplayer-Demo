@@ -5,6 +5,7 @@
 #include "Interaction/EnemyInterface.h"
 #include "MyEnemyBase.generated.h"
 
+class UStateTree;
 class UVM_Enemy;
 /**
  * Create View Model, let child class determine how to display View Model's data (e.g., Health).
@@ -26,6 +27,7 @@ public:
 	
 	/** Enemy Interface*/
 	virtual int32 GetXPReward() override { return XPReward; }
+	virtual UStateTree* GetEngageStateTree() override { return EngageStateTree; }
 	/** end Enemy Interface*/
 	
 protected:
@@ -41,4 +43,9 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UVM_Enemy> EnemyViewModel;
 	
+	UPROPERTY(EditAnywhere, Category = "Setup|AI")
+	TObjectPtr<UStateTree> EngageStateTree;
+	
+	UPROPERTY(BlueprintReadWrite)
+	bool bUseStrafe = false;
 };

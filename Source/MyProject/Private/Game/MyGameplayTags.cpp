@@ -15,6 +15,7 @@ namespace MyGameplayTags
 	 * Event 
 	 */
 	UE_DEFINE_GAMEPLAY_TAG(Event_Ability_Lifecycle_End, "Event.Ability.Lifecycle.End")
+	UE_DEFINE_GAMEPLAY_TAG(Event_Ability_Lifecycle_ComboWindow, "Event.Ability.Lifecycle.ComboWindow")
 	UE_DEFINE_GAMEPLAY_TAG(Event_WeaponAbility, "Event.WeaponAbility")
 	UE_DEFINE_GAMEPLAY_TAG(Event_CounterSucceed, "Event.CounterSucceed")
 	UE_DEFINE_GAMEPLAY_TAG(Event_BeCountered, "Event.BeCountered")
@@ -28,6 +29,7 @@ namespace MyGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(StateTree_Event_LeaveEngage, "StateTree.Event.LeaveEngage")
 	UE_DEFINE_GAMEPLAY_TAG(StateTree_Event_EnterSearch, "StateTree.Event.EnterSearch")
 	UE_DEFINE_GAMEPLAY_TAG(StateTree_Event_LeaveSearch, "StateTree.Event.LeaveSearch")
+	UE_DEFINE_GAMEPLAY_TAG(StateTree_Asset_Engage, "StateTree.Asset.Engage")
 	
 	
 	/**

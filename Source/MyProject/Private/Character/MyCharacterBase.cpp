@@ -52,7 +52,10 @@ void AMyCharacterBase::MulticastHandleDie_Implementation()
 void AMyCharacterBase::BeginPlay()
 {
 	Super::BeginPlay();
+	
 	SetActorTickEnabled(false);
+	
+	SpawnLocation = GetActorLocation();
 }
 
 void AMyCharacterBase::ApplyEffectToSelf(const TSubclassOf<UGameplayEffect> EffectClass, const float Level) const
@@ -69,6 +72,9 @@ void AMyCharacterBase::InitializeDefaultAttributes() const
 {
 	ApplyEffectToSelf(DefaultPrimaryAttributeEffectClass, 1);
 	ApplyEffectToSelf(DefaultSecondaryAttributeEffectClass, 1);
+	
+	UMyAttributeSet* MyAttributeSet = Cast<UMyAttributeSet>(AttributeSet);
+	MyAttributeSet->SetStamina(MyAttributeSet->GetMaxStamina());
 }
 
 void AMyCharacterBase::AddCharacterAbilities() const

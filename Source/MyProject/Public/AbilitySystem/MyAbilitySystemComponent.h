@@ -37,7 +37,9 @@ public:
 	void AddCharacterAbilities(const TArray<TSubclassOf<UGameplayAbility>>& AbilityClasses);
 	void AddCharacterAbilitiesAndActivate(const TArray<TSubclassOf<UGameplayAbility>>& AbilityClasses);
 	
+	UFUNCTION(BlueprintCallable)
 	void AbilityInputPressed(FGameplayTag InputTag);
+	
 	void AbilityInputHeld(FGameplayTag InputTag);
 	void AbilityInputReleased(FGameplayTag InputTag);
 	

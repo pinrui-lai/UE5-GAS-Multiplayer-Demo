@@ -4,7 +4,7 @@
 #include "AIController.h"
 #include "MyAIController.generated.h"
 
-class UStateTreeComponent;
+class UStateTreeAIComponent;
 
 UCLASS()
 class MYPROJECT_API AMyAIController : public AAIController
@@ -13,7 +13,6 @@ class MYPROJECT_API AMyAIController : public AAIController
 
 public:
 	AMyAIController();
-	virtual FRotator GetControlRotation() const override;
 	
 	/** GenericTeamAgentInterface */
 	virtual void SetGenericTeamId(const FGenericTeamId& NewTeamID) override { TeamID = NewTeamID; }
@@ -23,12 +22,15 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	
+	UFUNCTION(BlueprintCallable)
+	float GetTargetRelativeAngle(AActor* TargetActor) const;
+	
 	// 0 = Player, 1 = Enemy, 2 = Neutral
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Setup|AI")
 	FGenericTeamId TeamID = 1;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<UStateTreeComponent> StateTreeComponent;
+	TObjectPtr<UStateTreeAIComponent> StateTreeAIComponent;
 	
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UAIPerceptionComponent> AIPerceptionComponent;

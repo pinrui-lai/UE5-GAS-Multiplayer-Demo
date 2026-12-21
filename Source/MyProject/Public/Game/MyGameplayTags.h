@@ -18,6 +18,7 @@ namespace  MyGameplayTags
 	 * Event 
 	 */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Ability_Lifecycle_End)
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Ability_Lifecycle_ComboWindow)
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_WeaponAbility)
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_CounterSucceed)
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_BeCountered)
@@ -31,6 +32,7 @@ namespace  MyGameplayTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(StateTree_Event_LeaveEngage)
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(StateTree_Event_EnterSearch)
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(StateTree_Event_LeaveSearch)
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(StateTree_Asset_Engage)
 	
 	
 	/**

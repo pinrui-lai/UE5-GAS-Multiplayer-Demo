@@ -40,8 +40,6 @@ protected:
 	float WarpDistance = 150.0f;
 	
 private:
-	void OnGetLastMovementInputTransform(const FGameplayAbilityTargetDataHandle& TargetDataHandle);
-	
 	UFUNCTION()
 	void OnMontageFinished();
 };

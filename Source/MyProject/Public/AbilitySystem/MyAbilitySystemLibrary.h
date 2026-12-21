@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameplayEffectTypes.h"
+#include "StateTreeReference.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "MyAbilitySystemLibrary.generated.h"
 
@@ -31,4 +32,11 @@ public:
 	
 	UFUNCTION(BlueprintPure, Category = "MyAbilitySystemLibrary|EffectContext")
 	static void EffectContext_SetIsBlocked(UPARAM(ref) FGameplayEffectContextHandle& EffectContextHandle, bool bInIsBlocked);
+	
+	UFUNCTION(BlueprintPure, Category = "MyAbilitySystemLibrary|AI")
+	static FStateTreeReference MakeReferenceFromAsset( UStateTree* StateTree );
+	
+	UFUNCTION(BlueprintPure, Category = "MyAbilitySystemLibrary|Math")
+	static float GetAngleBetweenTwoVectors( FVector V1, FVector V2 );
+	
 };

@@ -82,8 +82,6 @@ void UMyAbilitySystemComponent::AbilityInputPressed(const FGameplayTag InputTag)
 		}
 	}
 	
-	
-	
 	if (!AbilitySpecPtr) return;
 	
 	if (!AbilitySpecPtr->IsActive())

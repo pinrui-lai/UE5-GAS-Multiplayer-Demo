@@ -55,7 +55,7 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UAttributeSet> AttributeSet;
 	
-	UPROPERTY()
+	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<UMotionWarpingComponent> MotionWarpingComponent ;
 	
 	UPROPERTY(BlueprintReadOnly, EditAnywhere, Category="Setup|Attribute")
@@ -72,6 +72,9 @@ protected:
 	
 	UPROPERTY(EditDefaultsOnly, Category="Setup|AI")
 	FGenericTeamId DefaultTeamID = 2;
+	
+	UPROPERTY(BlueprintReadOnly)
+	FVector SpawnLocation = FVector(0.0f, 0.0f, 0.0f);
 	
 private:
 	UPROPERTY(EditDefaultsOnly, Category="Setup|Ability")

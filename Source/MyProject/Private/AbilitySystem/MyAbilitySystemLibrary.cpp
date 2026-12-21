@@ -55,3 +55,28 @@ void UMyAbilitySystemLibrary::EffectContext_SetIsBlocked(FGameplayEffectContextH
 		MyContext->SetIsBlocked(bInIsBlocked);
 	}
 }
+
+FStateTreeReference UMyAbilitySystemLibrary::MakeReferenceFromAsset(UStateTree* StateTree)
+{
+	FStateTreeReference Reference;
+	Reference.SetStateTree(StateTree);
+	return Reference;
+}
+
+float UMyAbilitySystemLibrary::GetAngleBetweenTwoVectors(const FVector V1, const FVector V2)
+{
+	// Calculate angle
+	float DotProduct = FVector::DotProduct(V1, V2);
+	DotProduct = FMath::Clamp(DotProduct, -1.0f, 1.0f);
+	const float AngleRadians = FMath::Acos(DotProduct);
+	float AngleDegrees = FMath::RadiansToDegrees(AngleRadians);
+	
+	// Determine left and right directions
+	const FVector CrossProduct = FVector::CrossProduct(V1, V2);
+	if (CrossProduct.Z < 0.0f)
+	{
+		AngleDegrees = -AngleDegrees; // Left is negative
+	}
+	
+	return AngleDegrees;
+}

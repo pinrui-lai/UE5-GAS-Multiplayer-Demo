@@ -2,7 +2,9 @@
 
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
+#include "MotionWarpingComponent.h"
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
+#include "AbilitySystem/MyAbilitySystemLibrary.h"
 #include "AbilitySystem/Tasks/AbilityTask_StartWarp.h"
 #include "Game/MyGameplayTags.h"
 
@@ -39,70 +41,53 @@ void UMyDodgeAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 {
 	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
 	
-	UAbilityTask_StartWarp* StarWarpTask = UAbilityTask_StartWarp::CreateUAbilityTask_AbilityTask_StartWarp(this, WarpTargetName, WarpDistance);
-	StarWarpTask->OnGetLastMovementInputTransform.AddUObject(this, &UMyDodgeAbility::OnGetLastMovementInputTransform);
-	StarWarpTask->ReadyForActivation();
-}
-
-void UMyDodgeAbility::OnGetLastMovementInputTransform(const FGameplayAbilityTargetDataHandle& TargetDataHandle)
-{
 	if (!ForwardMontage) return;
 	UAnimMontage* MontageToPlay = ForwardMontage;
 	
-	if (const FGameplayAbilityTargetData* Data = TargetDataHandle.Get(0))
+	UAbilityTask_StartWarp* StarWarpTask = UAbilityTask_StartWarp::CreateUAbilityTask_AbilityTask_StartWarp(this, WarpTargetName, WarpDistance);
+	StarWarpTask->ReadyForActivation();
+	
+	// Get the angle of the warp direction relative to the actor's forward vector.
+	float WarpRelativeAngle = 0.0f;
+	if (const AActor* Actor = GetAvatarActorFromActorInfo())
 	{
-		if (Data->GetScriptStruct() == FGameplayAbilityTargetData_LocationInfo::StaticStruct())
+		if (const UMotionWarpingComponent* MotionWarpingComp = Actor->GetComponentByClass<UMotionWarpingComponent>())
 		{
-			if (const FGameplayAbilityTargetData_LocationInfo* LocationData = static_cast<const FGameplayAbilityTargetData_LocationInfo*>(Data))
+			FVector WarpRotationAxisZ(1.0f, 0.0f, 0.0f);
+			
+			if (const FMotionWarpingTarget* WarpTarget = MotionWarpingComp->FindWarpTarget(WarpTargetName))
 			{
-				const FTransform TargetDataTransform = LocationData->TargetLocation.GetTargetingTransform();
-				const FRotator LastMovementInputRotation = TargetDataTransform.Rotator();
-
-				const FVector LastMovementInputVector = LastMovementInputRotation.Vector();
-				const FVector ActorForwardVector = GetAvatarActorFromActorInfo()->GetActorForwardVector();
-				
-				// Calculate angle
-				float DotProduct = FVector::DotProduct(ActorForwardVector, LastMovementInputVector);
-				DotProduct = FMath::Clamp(DotProduct, -1.0f, 1.0f);
-				const float AngleRadians = FMath::Acos(DotProduct);
-				float AngleDegrees = FMath::RadiansToDegrees(AngleRadians);
-				
-				// Determine left and right directions
-				const FVector CrossProduct = FVector::CrossProduct(ActorForwardVector, LastMovementInputVector);
-				if (CrossProduct.Z < 0.0f)
-				{
-					AngleDegrees = -AngleDegrees; // Left is negative
-				}
-				
-				// Determine which direction's montage to play
-				if (-45.0f < AngleDegrees && AngleDegrees <= 45.0f)
-				{
-					MontageToPlay = ForwardMontage;
-				}
-				else if (45.0f < AngleDegrees && AngleDegrees <= 135.0f)
-				{
-					if (RightMontage)
-					{
-						MontageToPlay = RightMontage;	
-					}
-					
-				}
-				else if (135.0f < AngleDegrees || AngleDegrees < -135.0f)
-				{
-					if (BackwardMontage)
-					{
-						MontageToPlay = BackwardMontage;	
-					}
-					
-				}
-				else
-				{
-					if (LeftMontage)
-					{
-						MontageToPlay = LeftMontage;	
-					}
-				}
+				const FQuat WarpRotation = WarpTarget->GetRotation();
+				WarpRotationAxisZ = WarpRotation.GetAxisZ();
 			}
+			
+			auto ActorForwardVector = Actor->GetActorForwardVector();
+			ActorForwardVector.Z = 0.0f;
+			
+			WarpRelativeAngle = UMyAbilitySystemLibrary::GetAngleBetweenTwoVectors(WarpRotationAxisZ, ActorForwardVector);
+		}
+	}
+	
+	// Determine which direction's montage to play
+	if (45.0f < WarpRelativeAngle && WarpRelativeAngle <= 135.0f)
+	{
+		if (RightMontage)
+		{
+			MontageToPlay = RightMontage;	
+		}
+	}
+	else if (135.0f < WarpRelativeAngle || WarpRelativeAngle < -135.0f)
+	{
+		if (BackwardMontage)
+		{
+			MontageToPlay = BackwardMontage;
+		}
+	}
+	else if (-135.0f <= WarpRelativeAngle && WarpRelativeAngle <= -45.0f)
+	{
+		if (LeftMontage)
+		{
+			MontageToPlay = LeftMontage;	
 		}
 	}
 	

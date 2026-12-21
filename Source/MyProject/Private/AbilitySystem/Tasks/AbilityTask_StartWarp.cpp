@@ -1,6 +1,7 @@
 #include "AbilitySystem/Tasks/AbilityTask_StartWarp.h"
 
 #include "AbilitySystemComponent.h"
+#include "AIController.h"
 #include "MotionWarpingComponent.h"
 #include "GameFramework/Character.h"
 
@@ -26,6 +27,12 @@ void UAbilityTask_StartWarp::OnDestroy(bool bInOwnerFinished)
 void UAbilityTask_StartWarp::Activate()
 {
 	Super::Activate();
+	
+	if (IsAIControlled())
+	{
+		EndTask();
+		return;
+	}
 	
 	// Locally Controlled Character
 	if (Ability->GetCurrentActorInfo()->IsLocallyControlled())
@@ -105,8 +112,15 @@ void UAbilityTask_StartWarp::Activate()
 	}
 }
 
+bool UAbilityTask_StartWarp::IsAIControlled() const
+{
+	const APawn* Pawn = Cast<APawn>(GetAvatarActor());
+
+	return Pawn && Cast<AAIController>(Pawn->GetController()) != nullptr;
+}
+
 void UAbilityTask_StartWarp::OnTargetDataReplicatedCallback(const FGameplayAbilityTargetDataHandle& TargetDataHandle,
-	FGameplayTag ActivationTag) const
+                                                            FGameplayTag ActivationTag) const
 {
 	AbilitySystemComponent.Get()->ConsumeClientReplicatedTargetData(GetAbilitySpecHandle(), GetActivationPredictionKey());
 	

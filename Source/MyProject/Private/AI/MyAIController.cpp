@@ -1,28 +1,44 @@
 #include "AI/MyAIController.h"
 
-#include "Components/StateTreeComponent.h"
+#include "AbilitySystem/MyAbilitySystemLibrary.h"
+#include "Components/StateTreeAIComponent.h"
 #include "Perception/AIPerceptionComponent.h"
 
 AMyAIController::AMyAIController()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = true;
 	
-	StateTreeComponent = CreateDefaultSubobject<UStateTreeComponent>("StateTreeComponent");
+	StateTreeAIComponent = CreateDefaultSubobject<UStateTreeAIComponent>("StateTreeAIComponent");
 	AIPerceptionComponent = CreateDefaultSubobject<UAIPerceptionComponent>("AIPerceptionComponent");
-}
-
-FRotator AMyAIController::GetControlRotation() const
-{
-	if (GetPawn() == nullptr)
-	{
-		return FRotator::ZeroRotator;
-	}
-	return FRotator(0.0f, GetPawn()->GetActorRotation().Yaw, 0.0f);
 }
 
 void AMyAIController::BeginPlay()
 {
 	Super::BeginPlay();
+}
+
+float AMyAIController::GetTargetRelativeAngle(AActor* TargetActor) const
+{
+	if (!TargetActor)
+	{
+		return 0.f;
+	}
+	
+	if (!GetPawn()) return 0.f;
+	
+	const FVector PawnLocation = GetPawn()->GetActorLocation();
+	const FVector TargetLocation = TargetActor->GetActorLocation();
+	
+	FVector ToTargetVector = TargetLocation - PawnLocation;
+	ToTargetVector.Z = 0.0f;
+	ToTargetVector.Normalize();
+	
+	FVector PawnForwardVector = GetPawn()->GetActorForwardVector();
+	PawnForwardVector.Z = 0.0f;
+	PawnForwardVector.Normalize();
+	
+	return UMyAbilitySystemLibrary::GetAngleBetweenTwoVectors(PawnForwardVector, ToTargetVector);
 }
 
 

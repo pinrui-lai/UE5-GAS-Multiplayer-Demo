@@ -27,6 +27,7 @@ protected:
 	virtual void Activate() override;
 	
 private:
+	bool IsAIControlled() const;
 	void OnTargetDataReplicatedCallback(const FGameplayAbilityTargetDataHandle& TargetDataHandle, FGameplayTag ActivationTag) const;
 	
 	FName WarpTargetName;
