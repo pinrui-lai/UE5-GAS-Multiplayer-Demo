@@ -25,6 +25,9 @@ protected:
 	UFUNCTION(BlueprintCallable)
 	float GetTargetRelativeAngle(AActor* TargetActor) const;
 	
+	UFUNCTION(BlueprintCallable)
+	FVector GetWaitSeeMoveTarget(AActor* TargetActor, float MoveDistance, float MoveDistanceRandDeviation, float WaitSeeRange, float WaitSeeRangeRandDeviation) const;
+	
 	// 0 = Player, 1 = Enemy, 2 = Neutral
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Setup|AI")
 	FGenericTeamId TeamID = 1;
