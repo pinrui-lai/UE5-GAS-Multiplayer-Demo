@@ -2,6 +2,7 @@
 #include "AbilitySystem/MyAbilitySystemComponent.h"
 #include "AbilitySystem/MyAttributeSet.h"
 #include "Game/MyGameplayTags.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "UI/VM_Enemy.h"
 
 AMyEnemyBase::AMyEnemyBase()
@@ -27,6 +28,14 @@ void AMyEnemyBase::BeginPlay()
 	EnemyViewModel = NewObject<UVM_Enemy>(this, EnemyViewModelClass);
 	EnemyViewModel->SetViewModelParams(FViewModelParams(nullptr, nullptr, AbilitySystemComponent, AttributeSet));
 	EnemyViewModel->BindToDependencies();
+}
+
+void AMyEnemyBase::SetAISpeed(const float NewSpeed) const
+{
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->MaxWalkSpeed = NewSpeed;
+	}
 }
 
 void AMyEnemyBase::Die()

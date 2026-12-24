@@ -56,3 +56,11 @@ struct TStructOpsTypeTraits<FMyGameplayEffectContext> : public TStructOpsTypeTra
 		WithCopy = true,
 	};
 };
+
+UENUM(BlueprintType)
+enum class EEnemySpeedType : uint8
+{
+	Patrol  UMETA(DisplayName = "Patrol"),
+	Chase  UMETA(DisplayName = "Chase"),
+	Strafe  UMETA(DisplayName = "Strafe")
+};

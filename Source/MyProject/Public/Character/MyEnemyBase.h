@@ -19,6 +19,9 @@ public:
 	AMyEnemyBase();
 	virtual void BeginPlay() override;
 	
+	UFUNCTION(BlueprintCallable, Category = "AI|Movement")
+	void SetAISpeed(float NewSpeed) const;
+	
 	/** Combat Interface*/
 	virtual void Die() override;
 	virtual USkeletalMeshComponent* GetWeaponMeshComponent() const override { return GetMesh();}
@@ -45,6 +48,15 @@ protected:
 	
 	UPROPERTY(EditAnywhere, Category = "Setup|AI")
 	TObjectPtr<UStateTree> EngageStateTree;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Setup|AI")
+	float PatrolSpeed = 190.0f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Setup|AI")
+	float ChaseSpeed = 430.0f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Setup|AI")
+	float StrafeSpeed = 150.0f;
 	
 	UPROPERTY(BlueprintReadWrite)
 	bool bUseStrafe = false;
