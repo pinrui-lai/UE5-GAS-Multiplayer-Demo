@@ -1,6 +1,6 @@
 #include "Cue/HitSoundCue.h"
 
-#include "AbilitySystem/MyAbilitySystemLibrary.h"
+#include "MyBlueprintFunctionLibrary.h"
 #include "Kismet/GameplayStatics.h"
 
 bool UHitSoundCue::OnExecute_Implementation(AActor* MyTarget, const FGameplayCueParameters& Parameters) const
@@ -13,7 +13,7 @@ bool UHitSoundCue::OnExecute_Implementation(AActor* MyTarget, const FGameplayCue
 	
 	if (Parameters.EffectContext.IsValid())
 	{	
-		bIsCountered = UMyAbilitySystemLibrary::EffectContext_IsCountered(Parameters.EffectContext);
+		bIsCountered = UMyBlueprintFunctionLibrary::EffectContext_IsCountered(Parameters.EffectContext);
 		if (const FHitResult* HitResult = Parameters.EffectContext.GetHitResult())
 		{
 			SpawnLocation = HitResult->ImpactPoint;

@@ -45,7 +45,7 @@ void AMyCharacterBase::MulticastHandleDie_Implementation()
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_WorldStatic, ECR_Block);
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	
-	GetCharacterMovement()->MaxWalkSpeed = 0;
+	GetCharacterMovement()->MaxWalkSpeed = 0.0f;
 	GetCharacterMovement()->RotationRate = FRotator(0.0f, 0.0f, 0.0f);
 }
 

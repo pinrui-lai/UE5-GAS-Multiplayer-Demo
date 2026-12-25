@@ -1,13 +1,13 @@
 #include "Cue/DamageNumberCue.h"
 
-#include "AbilitySystem/MyAbilitySystemLibrary.h"
+#include "MyBlueprintFunctionLibrary.h"
 #include "DamageNumber/DamageNumberPoolSubsystem.h"
 #include "DamageNumber/DamageNumberComponent.h"
 
 bool UDamageNumberCue::OnExecute_Implementation(AActor* MyTarget, const FGameplayCueParameters& Parameters) const
 {
 	const float DamageAmount = Parameters.RawMagnitude;
-	const bool bIsCriticalHit = UMyAbilitySystemLibrary::EffectContext_IsCriticalHit(Parameters.EffectContext);
+	const bool bIsCriticalHit = UMyBlueprintFunctionLibrary::EffectContext_IsCriticalHit(Parameters.EffectContext);
 	FName HitPartName;
 	
 	// Default PopupLocation

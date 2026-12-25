@@ -1,6 +1,6 @@
 #include "AbilitySystem/MyAbilitySystemGlobals.h"
 
-#include "MyAbilityTypes.h"
+#include "MyTypes.h"
 
 FGameplayEffectContext* UMyAbilitySystemGlobals::AllocGameplayEffectContext() const
 {

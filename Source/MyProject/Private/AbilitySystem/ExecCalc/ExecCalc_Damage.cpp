@@ -1,36 +1,38 @@
 #include "AbilitySystem/ExecCalc//ExecCalc_Damage.h"
 
 #include "AbilitySystemBlueprintLibrary.h"
-#include "AbilitySystem/MyAbilitySystemLibrary.h"
+#include "MyBlueprintFunctionLibrary.h"
 #include "AbilitySystem/MyAttributeSet.h"
 #include "Game/MyGameplayTags.h"
 
-struct DamageStatics
+namespace
 {
-	DECLARE_ATTRIBUTE_CAPTUREDEF(Defense);
-	DECLARE_ATTRIBUTE_CAPTUREDEF(ElementalDefense);
-	DECLARE_ATTRIBUTE_CAPTUREDEF(HeadPart);
-	DECLARE_ATTRIBUTE_CAPTUREDEF(BodyPart);
-	DECLARE_ATTRIBUTE_CAPTUREDEF(LegPart);
-	
-	DECLARE_ATTRIBUTE_CAPTUREDEF(Attack);
-	DECLARE_ATTRIBUTE_CAPTUREDEF(ElementalAttack);
-	DECLARE_ATTRIBUTE_CAPTUREDEF(CriticalChance);
-	
-	
-	DamageStatics()
+	struct DamageStatics
 	{
-		DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, Defense, Target, false);
-		DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, ElementalDefense, Target, false);
-		DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, HeadPart, Target, false);
-		DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, BodyPart, Target, false);
-		DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, LegPart, Target, false);
+		DECLARE_ATTRIBUTE_CAPTUREDEF(Defense);
+		DECLARE_ATTRIBUTE_CAPTUREDEF(ElementalDefense);
+		DECLARE_ATTRIBUTE_CAPTUREDEF(HeadPart);
+		DECLARE_ATTRIBUTE_CAPTUREDEF(BodyPart);
+		DECLARE_ATTRIBUTE_CAPTUREDEF(LegPart);
+	
+		DECLARE_ATTRIBUTE_CAPTUREDEF(Attack);
+		DECLARE_ATTRIBUTE_CAPTUREDEF(ElementalAttack);
+		DECLARE_ATTRIBUTE_CAPTUREDEF(CriticalChance);
 		
-		DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, Attack, Source, false);
-		DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, ElementalAttack, Source, false);
-		DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, CriticalChance, Source, false);
-	}
-};
+		DamageStatics()
+		{
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, Defense, Target, false);
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, ElementalDefense, Target, false);
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, HeadPart, Target, false);
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, BodyPart, Target, false);
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, LegPart, Target, false);
+		
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, Attack, Source, false);
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, ElementalAttack, Source, false);
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UMyAttributeSet, CriticalChance, Source, false);
+		}
+	};
+}
 
 namespace
 {
@@ -117,7 +119,7 @@ void UExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecuti
 		float CriticalChance = 0;
 		ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(GetDamageStatics().CriticalChanceDef, EvaluateParameters, CriticalChance);
 		const bool bIsCriticalHit = FMath::RandRange(0, 100) < CriticalChance;
-		UMyAbilitySystemLibrary::EffectContext_SetIsCriticalHit(ContextHandle, bIsCriticalHit);
+		UMyBlueprintFunctionLibrary::EffectContext_SetIsCriticalHit(ContextHandle, bIsCriticalHit);
 		if (bIsCriticalHit)
 		{
 			PhysicalDamage *= 1.5;
@@ -144,14 +146,14 @@ void UExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecuti
 	// If Perfect Parry
 	if (TargetTags->HasAny(FGameplayTagContainer(MyGameplayTags::Window_Block)))
 	{
-		UMyAbilitySystemLibrary::EffectContext_SetIsBlocked(ContextHandle, true);
+		UMyBlueprintFunctionLibrary::EffectContext_SetIsBlocked(ContextHandle, true);
 		Damage *= 0.5;
 	}
 	
 	// If Perfect Parry
 	if (TargetTags->HasAny(FGameplayTagContainer(MyGameplayTags::Window_Counter)))
 	{
-		UMyAbilitySystemLibrary::EffectContext_SetIsCountered(ContextHandle, true);
+		UMyBlueprintFunctionLibrary::EffectContext_SetIsCountered(ContextHandle, true);
 		Damage = 0;
 	}
 	

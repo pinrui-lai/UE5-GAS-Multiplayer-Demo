@@ -1,6 +1,6 @@
 #include "AI/MyAIController.h"
 
-#include "AbilitySystem/MyAbilitySystemLibrary.h"
+#include "MyBlueprintFunctionLibrary.h"
 #include "Components/StateTreeAIComponent.h"
 #include "Perception/AIPerceptionComponent.h"
 
@@ -22,10 +22,10 @@ float AMyAIController::GetTargetRelativeAngle(AActor* TargetActor) const
 {
 	if (!TargetActor)
 	{
-		return 0.f;
+		return 0.0f;
 	}
 	
-	if (!GetPawn()) return 0.f;
+	if (!GetPawn()) return 0.0f;
 	
 	const FVector PawnLocation = GetPawn()->GetActorLocation();
 	const FVector TargetLocation = TargetActor->GetActorLocation();
@@ -38,7 +38,7 @@ float AMyAIController::GetTargetRelativeAngle(AActor* TargetActor) const
 	PawnForwardVector.Z = 0.0f;
 	PawnForwardVector.Normalize();
 	
-	return UMyAbilitySystemLibrary::GetAngleBetweenTwoVectors(PawnForwardVector, ToTargetVector);
+	return UMyBlueprintFunctionLibrary::GetAngleBetweenTwoVectors(PawnForwardVector, ToTargetVector);
 }
 
 FVector AMyAIController::GetWaitSeeMoveTarget(AActor* TargetActor, const float MoveDistance, const float MoveDistanceRandDeviation,

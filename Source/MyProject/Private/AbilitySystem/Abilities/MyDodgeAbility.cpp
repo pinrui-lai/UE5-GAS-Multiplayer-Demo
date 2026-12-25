@@ -3,8 +3,8 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
 #include "MotionWarpingComponent.h"
+#include "MyBlueprintFunctionLibrary.h"
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
-#include "AbilitySystem/MyAbilitySystemLibrary.h"
 #include "AbilitySystem/Tasks/AbilityTask_StartWarp.h"
 #include "Game/MyGameplayTags.h"
 
@@ -64,7 +64,7 @@ void UMyDodgeAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 			auto ActorForwardVector = Actor->GetActorForwardVector();
 			ActorForwardVector.Z = 0.0f;
 			
-			WarpRelativeAngle = UMyAbilitySystemLibrary::GetAngleBetweenTwoVectors(WarpRotationAxisZ, ActorForwardVector);
+			WarpRelativeAngle = UMyBlueprintFunctionLibrary::GetAngleBetweenTwoVectors(WarpRotationAxisZ, ActorForwardVector);
 		}
 	}
 	

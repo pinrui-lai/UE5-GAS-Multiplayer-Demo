@@ -2,7 +2,7 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "GameplayCueManager.h"
 #include "GameplayEffectExtension.h"
-#include "AbilitySystem/MyAbilitySystemLibrary.h"
+#include "MyBlueprintFunctionLibrary.h"
 #include "Game/MyGameplayTags.h"
 #include "Interaction/CombatInterface.h"
 #include "Interaction/EnemyInterface.h"
@@ -67,7 +67,7 @@ void UMyAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectModC
 	 * Parry Event
 	 */
 	FGameplayEffectContextHandle ContextHandle= Data.EffectSpec.GetContext();
-	if (UMyAbilitySystemLibrary::EffectContext_IsCountered(ContextHandle))
+	if (UMyBlueprintFunctionLibrary::EffectContext_IsCountered(ContextHandle))
 	{
 		if (const UWorld* World = GetWorld())
 		{
@@ -139,7 +139,7 @@ void UMyAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectModC
 			{
 				FGameplayEventData Payload;
 				Payload.EventTag = MyGameplayTags::Event_BeHit;
-				if (!UMyAbilitySystemLibrary::EffectContext_IsBlocked(ContextHandle))
+				if (!UMyBlueprintFunctionLibrary::EffectContext_IsBlocked(ContextHandle))
 				{
 					UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Data.Target.GetAvatarActor(), MyGameplayTags::Event_BeHit, Payload);	
 				}

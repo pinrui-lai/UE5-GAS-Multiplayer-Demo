@@ -24,7 +24,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Combat UI")
 	void ReturnToPool(UDamageNumberComponent* WidgetComponent);
 	
-protected:
+private:
 	UPROPERTY()
 	TArray<UDamageNumberComponent*> AvailablePool;
 	

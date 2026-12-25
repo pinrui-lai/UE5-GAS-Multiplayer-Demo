@@ -1,8 +1,9 @@
-#include "AbilitySystem/MyAbilitySystemLibrary.h"
 
-#include "MyAbilityTypes.h"
+#include "MyBlueprintFunctionLibrary.h"
 
-bool UMyAbilitySystemLibrary::EffectContext_IsCriticalHit(const FGameplayEffectContextHandle& EffectContextHandle)
+#include "MyTypes.h"
+
+bool UMyBlueprintFunctionLibrary::EffectContext_IsCriticalHit(const FGameplayEffectContextHandle& EffectContextHandle)
 {
 	if (const FMyGameplayEffectContext* MyContext = static_cast<const FMyGameplayEffectContext*>(EffectContextHandle.Get()))
 	{
@@ -11,7 +12,7 @@ bool UMyAbilitySystemLibrary::EffectContext_IsCriticalHit(const FGameplayEffectC
 	return false;
 }
 
-void UMyAbilitySystemLibrary::EffectContext_SetIsCriticalHit(FGameplayEffectContextHandle& EffectContextHandle,
+void UMyBlueprintFunctionLibrary::EffectContext_SetIsCriticalHit(FGameplayEffectContextHandle& EffectContextHandle,
 	const bool bInIsCriticalHit)
 {
 	if (FMyGameplayEffectContext* MyContext = static_cast<FMyGameplayEffectContext*>(EffectContextHandle.Get()))
@@ -20,7 +21,7 @@ void UMyAbilitySystemLibrary::EffectContext_SetIsCriticalHit(FGameplayEffectCont
 	}
 }
 
-bool UMyAbilitySystemLibrary::EffectContext_IsCountered(const FGameplayEffectContextHandle& EffectContextHandle)
+bool UMyBlueprintFunctionLibrary::EffectContext_IsCountered(const FGameplayEffectContextHandle& EffectContextHandle)
 {
 	if (const FMyGameplayEffectContext* MyContext = static_cast<const FMyGameplayEffectContext*>(EffectContextHandle.Get()))
 	{
@@ -29,7 +30,7 @@ bool UMyAbilitySystemLibrary::EffectContext_IsCountered(const FGameplayEffectCon
 	return false;
 }
 
-void UMyAbilitySystemLibrary::EffectContext_SetIsCountered(FGameplayEffectContextHandle& EffectContextHandle,
+void UMyBlueprintFunctionLibrary::EffectContext_SetIsCountered(FGameplayEffectContextHandle& EffectContextHandle,
 	const bool bInIsCountered)
 {
 	if (FMyGameplayEffectContext* MyContext = static_cast<FMyGameplayEffectContext*>(EffectContextHandle.Get()))
@@ -38,7 +39,7 @@ void UMyAbilitySystemLibrary::EffectContext_SetIsCountered(FGameplayEffectContex
 	}
 }
 
-bool UMyAbilitySystemLibrary::EffectContext_IsBlocked(const FGameplayEffectContextHandle& EffectContextHandle)
+bool UMyBlueprintFunctionLibrary::EffectContext_IsBlocked(const FGameplayEffectContextHandle& EffectContextHandle)
 {
 	if (const FMyGameplayEffectContext* MyContext = static_cast<const FMyGameplayEffectContext*>(EffectContextHandle.Get()))
 	{
@@ -47,7 +48,7 @@ bool UMyAbilitySystemLibrary::EffectContext_IsBlocked(const FGameplayEffectConte
 	return false;
 }
 
-void UMyAbilitySystemLibrary::EffectContext_SetIsBlocked(FGameplayEffectContextHandle& EffectContextHandle,
+void UMyBlueprintFunctionLibrary::EffectContext_SetIsBlocked(FGameplayEffectContextHandle& EffectContextHandle,
 	const bool bInIsBlocked)
 {
 	if (FMyGameplayEffectContext* MyContext = static_cast<FMyGameplayEffectContext*>(EffectContextHandle.Get()))
@@ -56,14 +57,14 @@ void UMyAbilitySystemLibrary::EffectContext_SetIsBlocked(FGameplayEffectContextH
 	}
 }
 
-FStateTreeReference UMyAbilitySystemLibrary::MakeReferenceFromAsset(UStateTree* StateTree)
+FStateTreeReference UMyBlueprintFunctionLibrary::MakeReferenceFromAsset(UStateTree* StateTree)
 {
 	FStateTreeReference Reference;
 	Reference.SetStateTree(StateTree);
 	return Reference;
 }
 
-float UMyAbilitySystemLibrary::GetAngleBetweenTwoVectors(const FVector V1, const FVector V2)
+float UMyBlueprintFunctionLibrary::GetAngleBetweenTwoVectors(const FVector V1, const FVector V2)
 {
 	// Calculate angle
 	float DotProduct = FVector::DotProduct(V1, V2);
@@ -75,7 +76,7 @@ float UMyAbilitySystemLibrary::GetAngleBetweenTwoVectors(const FVector V1, const
 	const FVector CrossProduct = FVector::CrossProduct(V1, V2);
 	if (CrossProduct.Z < 0.0f)
 	{
-		AngleDegrees = -AngleDegrees; // Left is negative
+		AngleDegrees = -AngleDegrees;
 	}
 	
 	return AngleDegrees;

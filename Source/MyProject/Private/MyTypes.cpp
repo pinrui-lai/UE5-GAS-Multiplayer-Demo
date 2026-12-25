@@ -1,4 +1,4 @@
-#include "MyAbilityTypes.h"
+#include "MyTypes.h"
 
 bool FMyGameplayEffectContext::NetSerialize(FArchive& Ar, class UPackageMap* Map, bool& bOutSuccess)
 {
