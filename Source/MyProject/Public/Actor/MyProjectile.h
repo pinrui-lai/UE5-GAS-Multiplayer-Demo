@@ -29,6 +29,9 @@ protected:
 	UFUNCTION(BlueprintCallable)
 	void OnOverlapBegin(AActor* OtherActor, const FHitResult& HitResult);
 	
+	UFUNCTION(BlueprintCallable)
+	void OnDetectionOverlapBegin(AActor* OtherActor) const;
+	
 	UPROPERTY(EditDefaultsOnly, Category = "Setup|Projectile")
 	float ProjectileInitialSpeed = 900.f;
 

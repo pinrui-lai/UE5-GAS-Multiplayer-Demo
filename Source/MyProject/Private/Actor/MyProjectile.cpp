@@ -4,6 +4,7 @@
 #include "AbilitySystemComponent.h"
 #include "Game/MyGameplayTags.h"
 #include "GameFramework/ProjectileMovementComponent.h"
+#include "Interaction/EnemyInterface.h"
 
 AMyProjectile::AMyProjectile()
 {
@@ -32,11 +33,11 @@ void AMyProjectile::BeginPlay()
 
 void AMyProjectile::OnOverlapBegin(AActor* OtherActor, const FHitResult& HitResult)
 {
-	if (OtherActor == ContextHandle.GetEffectCauser()) return;
-	if (AlreadyHitActors.Contains(OtherActor)) return;
 	if (!HasAuthority()) return;
 	if (!ContextHandle.IsValid()) return;
 	if (!EffectClass) return;
+	if (OtherActor == ContextHandle.GetEffectCauser()) return;
+	if (AlreadyHitActors.Contains(OtherActor)) return;
 	
 	UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(OtherActor);
 	if (!TargetASC) return;
@@ -49,4 +50,14 @@ void AMyProjectile::OnOverlapBegin(AActor* OtherActor, const FHitResult& HitResu
 	const FGameplayEffectSpecHandle EffectSpecHandle = TargetASC->MakeOutgoingSpec(EffectClass, 1, CurrentContextHandle);
 	UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(EffectSpecHandle, MyGameplayTags::SetByCaller_Ability_ElementalMotionValue, ElementalMotionValue);
 	TargetASC->ApplyGameplayEffectSpecToSelf(*EffectSpecHandle.Data.Get());
+}
+
+void AMyProjectile::OnDetectionOverlapBegin(AActor* OtherActor) const
+{
+	if (!HasAuthority()) return;
+	if (!OtherActor || !OtherActor->Implements<UEnemyInterface>()) return;
+	
+	ProjectileMovementComponent->bIsHomingProjectile = true;
+	ProjectileMovementComponent->HomingAccelerationMagnitude = 5000.0f;
+	ProjectileMovementComponent->HomingTargetComponent = OtherActor->GetRootComponent();
 }
